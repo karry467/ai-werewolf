@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 狼人杀 · 全 AI 多智能体观战台</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Control Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">🐺</div>
+        <div>
+          <h1 class="brand-title">AI 狼人杀 <span class="brand-sub">Multi-Agent Werewolf</span></h1>
+          <div class="brand-meta">
+            <span id="wsStatusPill" class="pill pill-offline">● 连接中...</span>
+            <span id="modePill" class="pill pill-mode">🧠 加载中</span>
+            <span id="phasePill" class="pill pill-phase">🎲 准备开局</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <label class="god-toggle" title="关闭后隐藏未知身份、锁住狼人频道与AI内心推理链，可沉浸式参与推理">
+          <input type="checkbox" id="godViewToggle" checked />
+          <span class="toggle-track"></span>
+          <span class="toggle-text">👁️ 上帝视角</span>
+        </label>
+
+        <div class="btn-group">
+          <button id="btnStart" class="btn btn-primary">▶ 开始新局</button>
+          <button id="btnPause" class="btn btn-secondary" disabled>⏸ 暂停</button>
+        </div>
+
+        <div class="speed-group" role="group" aria-label="推演倍速">
+          <button class="speed-btn" data-speed="0.5">0.5x</button>
+          <button class="speed-btn active" data-speed="1">1x</button>
+          <button class="speed-btn" data-speed="2">2x</button>
+          <button class="speed-btn" data-speed="4">4x</button>
+        </div>
+
+        <div class="replay-group">
+          <select id="replaySelect" class="select-input" aria-label="加载历史复盘">
+            <option value="">📼 历史复盘（0场）</option>
+          </select>
+          <button id="btnSummary" class="btn btn-accent" disabled>📊 复盘报告</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Replay Notice Banner -->
+    <div id="replayBanner" class="replay-banner hidden">
+      <span id="replayBannerText">📼 正在查看历史对局复盘</span>
+      <button id="btnExitReplay" class="btn btn-xs btn-secondary">返回实时观战</button>
+    </div>
+
+    <!-- Main Dashboard -->
+    <main class="workspace">
+      <!-- Left / Top Tabletop Arena -->
+      <section class="arena-panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <h2>🪑 9人标准局圆桌</h2>
+            <span class="panel-subtitle">3狼人 · 3村民 · 1预言家 · 1女巫 · 1猎人（屠边局）</span>
+          </div>
+          <div class="arena-stats">
+            <span id="aliveSummary" class="stat-chip">存活 9/9</span>
+            <span id="campSummary" class="stat-chip">好人 6 · 狼人 3</span>
+            <span id="witchPotionsChip" class="stat-chip">🧪 解药✓ 毒药✓</span>
+          </div>
+        </div>
+
+        <div id="seatGrid" class="seat-grid">
+          <!-- 9 player seat cards rendered dynamically -->
+        </div>
+
+        <div id="liveBanner" class="live-banner">
+          点击右上角「▶ 开始新局」，9 位不同性格人设的 AI 玩家将展开夜间密谈、白天演说与投票博弈。
+        </div>
+      </section>
+
+      <!-- Mobile Channel Switcher -->
+      <div class="mobile-tabs" role="tablist">
+        <button class="mobile-tab active" data-channel="public">📢 白天公开</button>
+        <button class="mobile-tab" data-channel="wolf">🐺 狼人密谈</button>
+        <button class="mobile-tab" data-channel="thought">🧠 内心推理</button>
+      </div>
+
+      <!-- Triple-Channel Intelligence Feed -->
+      <section class="channels-grid">
+        <!-- Channel 1: Public Daytime Feed -->
+        <article class="channel-card channel-public active-mobile" data-channel-panel="public">
+          <header class="channel-header">
+            <div class="channel-title-wrap">
+              <span class="channel-icon">📢</span>
+              <div>
+                <h3>白天公开频道</h3>
+                <p>天亮公告 · 公开演讲 · 投票放逐 · 遗言开枪</p>
+              </div>
+            </div>
+            <span id="publicCount" class="count-badge">0</span>
+          </header>
+          <div id="publicFeed" class="channel-body">
+            <div class="empty-state">等待开局，天亮后将在此直播全场公开交锋。</div>
+          </div>
+        </article>
+
+        <!-- Channel 2: Wolf Private Chat -->
+        <article class="channel-card channel-wolf" data-channel-panel="wolf">
+          <header class="channel-header">
+            <div class="channel-title-wrap">
+              <span class="channel-icon">🐺</span>
+              <div>
+                <h3>狼人内部讨论频道</h3>
+                <p>仅狼人阵营可见 · 密谋刀口 · 悍跳倒钩分工</p>
+              </div>
+            </div>
+            <span id="wolfCount" class="count-badge badge-crimson">0</span>
+          </header>
+          <div class="channel-body-wrap">
+            <div id="wolfFeed" class="channel-body">
+              <div class="empty-state">入夜后，狼人团队将在此密谈战术并锁定刀口。</div>
+            </div>
+            <div id="wolfLockMask" class="secret-mask hidden">
+              <div class="mask-box">
+                <div class="mask-icon">🔒</div>
+                <h4>狼人加密频道已遮蔽</h4>
+                <p>当前处于推理观战模式，开启顶部「👁️ 上帝视角」或等待对局结束即可解密查看。</p>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Channel 3: AI Inner Thought Reasoning Chain -->
+        <article class="channel-card channel-thought" data-channel-panel="thought">
+          <header class="channel-header">
+            <div class="channel-title-wrap">
+              <span class="channel-icon">🧠</span>
+              <div>
+                <h3>AI 内心想法推理链</h3>
+                <p>实时透视每个智能体的私密心路与策略盘算</p>
+              </div>
+            </div>
+            <div class="thought-tools">
+              <select id="thoughtSeatFilter" class="select-mini" aria-label="按座位筛选内心想法">
+                <option value="all">全部座位</option>
+                <option value="1">#1 林深</option>
+                <option value="2">#2 苏燃</option>
+                <option value="3">#3 顾影</option>
+                <option value="4">#4 陆遥</option>
+                <option value="5">#5 沈知</option>
+                <option value="6">#6 叶璃</option>
+                <option value="7">#7 周野</option>
+                <option value="8">#8 温宁</option>
+                <option value="9">#9 程澈</option>
+              </select>
+              <span id="thoughtCount" class="count-badge badge-violet">0</span>
+            </div>
+          </header>
+          <div class="channel-body-wrap">
+            <div id="thoughtFeed" class="channel-body">
+              <div class="empty-state">AI 智能体每次决策前的真实内心推理链将实时展示于此。</div>
+            </div>
+            <div id="thoughtLockMask" class="secret-mask hidden">
+              <div class="mask-box">
+                <div class="mask-icon">🔒</div>
+                <h4>AI 内心想法已隐藏</h4>
+                <p>开启顶部「👁️ 上帝视角」即可实时透视全员真实心理博弈与隐藏身份。</p>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <!-- Post-Game Recap Modal -->
+  <div id="summaryModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="summaryModalTitle">
+    <div class="modal-card">
+      <header class="modal-header">
+        <div>
+          <h2 id="summaryModalTitle">🏆 对局复盘分析报告</h2>
+          <p id="summarySubMeta" class="modal-sub"></p>
+        </div>
+        <button id="btnCloseModal" class="btn btn-secondary btn-xs">✕ 关闭</button>
+      </header>
+      <div id="summaryContent" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+{
+  "name": "ai-werewolf",
+  "version": "1.0.0",
+  "description": "AI 狼人杀 · 全 AI 角色扮演游戏 — 基于 Node.js、WebSocket 与阿里云百炼大模型的多智能体社交推理观战系统",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "demo": "node src/server.js --mock",
+    "test": "node --test tests/engine.test.js"
+  },
+  "keywords": [
+    "werewolf",
+    "ai-agents",
+    "multi-agent",
+    "dashscope",
+    "bailian",
+    "websocket",
+    "nodejs"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
